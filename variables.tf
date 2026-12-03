@@ -77,10 +77,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_cassandra_clusters : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_cassandra_clusters : (
         length(v.default_admin_password) > 0
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_cassandra_clusters : (
+        v.authentication_method == null || (contains(["None", "Cassandra"], v.authentication_method))
+      )
+    ])
+    error_message = "must be one of: None, Cassandra"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_cassandra_clusters : (
+        v.identity == null || (contains(["SystemAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: SystemAssigned"
   }
   validation {
     condition = alltrue([
@@ -98,6 +122,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 14 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 11 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
