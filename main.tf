@@ -26,5 +26,15 @@ resource "azurerm_cosmosdb_cassandra_cluster" "cosmosdb_cassandra_clusters" {
       type = identity.value.type
     }
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 

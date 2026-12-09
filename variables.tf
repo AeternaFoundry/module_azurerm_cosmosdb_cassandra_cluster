@@ -2,9 +2,9 @@ variable "cosmosdb_cassandra_clusters" {
   description = <<EOT
 Map of cosmosdb_cassandra_clusters, attributes below
 Required:
-    - default_admin_password
-    - default_admin_password_key_vault_id (optional, alternative to default_admin_password)
-    - default_admin_password_key_vault_secret_name (optional, alternative to default_admin_password)
+    - default_admin_password (or both of the two fields below)
+    - default_admin_password_key_vault_id (with default_admin_password_key_vault_secret_name, reads default_admin_password from Key Vault instead)
+    - default_admin_password_key_vault_secret_name (with default_admin_password_key_vault_id, reads default_admin_password from Key Vault instead)
     - delegated_management_subnet_id
     - location
     - name
@@ -20,10 +20,15 @@ Optional:
     - version
     - identity (block):
         - type (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
-    default_admin_password                       = string
+    default_admin_password                       = optional(string)
     default_admin_password_key_vault_id          = optional(string)
     default_admin_password_key_vault_secret_name = optional(string)
     delegated_management_subnet_id               = string
@@ -41,7 +46,21 @@ EOT
     identity = optional(object({
       type = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_cassandra_clusters : (
+        v.default_admin_password != null || (v.default_admin_password_key_vault_id != null && v.default_admin_password_key_vault_secret_name != null)
+      )
+    ])
+    error_message = "must set default_admin_password, or both default_admin_password_key_vault_id and default_admin_password_key_vault_secret_name"
+  }
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_cassandra_clusters : (
@@ -85,7 +104,7 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_cassandra_clusters : (
-        length(v.default_admin_password) > 0
+        v.default_admin_password == null || (length(v.default_admin_password) > 0)
       )
     ])
     error_message = "must not be empty"
