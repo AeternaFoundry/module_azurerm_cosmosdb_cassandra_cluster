@@ -64,6 +64,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_cassandra_clusters : (
+        (v.default_admin_password_key_vault_id == null) == (v.default_admin_password_key_vault_secret_name == null)
+      )
+    ])
+    error_message = "must set both default_admin_password_key_vault_id and default_admin_password_key_vault_secret_name, or neither"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_cassandra_clusters : (
         length(v.name) > 0
       )
     ])
@@ -104,6 +112,22 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_cassandra_clusters : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_cassandra_clusters : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.delegated_management_subnet_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_cassandra_clusters : (
         v.default_admin_password == null || (length(v.default_admin_password) > 0)
       )
     ])
@@ -115,7 +139,7 @@ EOT
         v.authentication_method == null || (contains(["None", "Cassandra"], v.authentication_method))
       )
     ])
-    error_message = "must be one of: None, Cassandra"
+    error_message = "must be one of: \"None\", \"Cassandra\""
   }
   validation {
     condition = alltrue([
@@ -123,7 +147,7 @@ EOT
         v.identity == null || (contains(["SystemAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: SystemAssigned"
+    error_message = "must be one of: \"SystemAssigned\""
   }
   validation {
     condition = alltrue([
@@ -131,7 +155,7 @@ EOT
         v.version == null || (contains(["3.11", "4.0", "4.1", "5.0"], v.version))
       )
     ])
-    error_message = "must be one of: 3.11, 4.0, 4.1, 5.0"
+    error_message = "must be one of: \"3.11\", \"4.0\", \"4.1\", \"5.0\""
   }
   validation {
     condition = alltrue([
@@ -141,6 +165,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 11 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
